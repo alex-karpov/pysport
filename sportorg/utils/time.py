@@ -7,7 +7,7 @@ except ModuleNotFoundError:
         QDate = None
         QTime = None
 
-from datetime import date, datetime, timedelta, time
+from datetime import date, datetime, time, timedelta
 
 from sportorg.common.otime import OTime
 

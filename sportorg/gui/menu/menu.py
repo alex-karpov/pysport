@@ -380,6 +380,11 @@ def menu_list():
                     "action": "AddSPORTidentResultAction",
                     "feature": settings.FEATURE_SPORTIDENT,
                 },
+                {
+                    "title": translate("Swimming competition"),
+                    "shortcut": "Alt+W",
+                    "action": "SwimmingCompetitionAction",
+                },
             ],
         },
         {
