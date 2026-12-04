@@ -39,9 +39,6 @@ msgstr "ОК"
 msgid "Cancel"
 msgstr "Отмена"
 
-msgid "Apply"
-msgstr "Применить"
-
 msgid "Reset"
 msgstr "Сбросить"
 
