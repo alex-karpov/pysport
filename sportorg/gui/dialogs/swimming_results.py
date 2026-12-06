@@ -538,12 +538,12 @@ class SwimmingResultsModel(QAbstractTableModel):
             recalculate_results(recheck_results=False)
             data = sorted(changed_results, key=lambda r: r.get_result(), reverse=True)
             live_client.send(data)
-            if len(data) > 4:
-                # Баг orgeo: При отсылке большого количества результатов
-                # orgeo показывает только первые четыре, а пятый остаётся старым
-                for res in data[-5:]:
-                    time.sleep(0.5)
-                    live_client.send(res)
+            # if len(data) > 4:
+            #     # Баг orgeo: При отсылке большого количества результатов
+            #     # orgeo показывает только первые четыре, а пятый остаётся старым
+            #     for res in data[-5:]:
+            #         time.sleep(0.5)
+            #         live_client.send(res)
 
             Teamwork().send([r.to_dict() for r in changed_results])
             app_obj = GlobalAccess().get_app()
