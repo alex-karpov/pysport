@@ -641,6 +641,8 @@ class Result(ABC):
             "created_at": self.created_at,  # readonly
             "result": self.get_result(),  # readonly
             "result_relay": self.get_result_relay(),
+            "team_result": self.get_team_result(),
+            "team_result_msec": self.get_team_result_otime().to_msec(),
             "result_current": (
                 self.get_result_otime_current_day().to_str(time_accuracy=accuracy)
                 if self.is_status_ok()
@@ -783,6 +785,59 @@ class Result(ABC):
         time_accuracy = race().get_setting("time_accuracy", 0)
         ret += self.get_result_otime_relay().to_str(time_accuracy)
         return ret
+
+    def is_relay_leg(self) -> bool:
+        return bool(
+            self.person
+            and self.person.group
+            and self.person.group.is_relay()
+            and self.person.bib > 1000
+        )
+
+    def get_relay_team(self) -> Optional["RelayTeam"]:
+        """Calculated relay team for this leg, if the race was recalculated."""
+        if not self.is_relay_leg():
+            return None
+        return find(
+            race().relay_teams,
+            group=self.person.group,
+            bib_number=self.person.bib % 1000,
+        )
+
+    def get_team_result_otime(self) -> OTime:
+        """Final result of the relay team, identical for every leg.
+
+        Individual results fall back to the person's own result. All team
+        calculations live in :class:`RelayTeam`.
+        """
+        if not self.is_relay_leg():
+            return self.get_result_otime()
+
+        team = self.get_relay_team()
+        if team is None:
+            return OTime()
+        return team.get_time()
+
+    def get_team_result(self) -> str:
+        """Formatted final result of the relay team for every leg.
+
+        Individual results fall back to the person's own result. A non-OK leg
+        yields its status text; a team missing from the calculation is empty.
+        """
+        if not self.is_relay_leg():
+            return self.get_result()
+
+        team = self.get_relay_team()
+        if team is None:
+            return ""
+
+        for leg in team.legs:
+            if not leg.is_correct():
+                result = leg.get_result()
+                return result.get_result_relay() if result else ""
+
+        time_accuracy = race().get_setting("time_accuracy", 0)
+        return team.get_time().to_str(time_accuracy)
 
     def get_result_for_sort(self):
         ret = self.get_result_otime()

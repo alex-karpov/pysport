@@ -1019,3 +1019,51 @@ def make_relay_resultlist():
             )
 
     return "\n".join(lines)
+
+
+def test_team_result_is_the_same_for_all_legs(create_single_team):
+    team = race().relay_teams[0]
+    expected_msec = 30 * 60 * 1000
+    expected_str = OTime(msec=expected_msec).to_str(
+        race().get_setting("time_accuracy", 0)
+    )
+
+    for leg in team.legs:
+        data = leg.result.to_dict()
+        assert data["team_result_msec"] == expected_msec
+        assert data["team_result"] == expected_str
+        # The exported value mirrors the officially calculated team time.
+        assert data["team_result_msec"] == team.get_time().to_msec()
+
+
+def test_team_result_uses_time_accuracy(create_single_team):
+    race().set_setting("time_accuracy", 2)
+
+    data = race().relay_teams[0].get_leg(1).result.to_dict()
+
+    assert data["team_result"] == "00:30:00.00"
+
+
+def test_team_result_for_disqualified_team(create_single_team):
+    team = race().relay_teams[0]
+    bad_result = team.get_leg(2).result
+    bad_result.status = ResultStatus.DISQUALIFIED
+    recalculate_results(recheck_results=False)
+
+    team = race().relay_teams[0]
+    data = team.get_leg(1).result.to_dict()
+
+    assert data["team_result_msec"] == team.get_time().to_msec()
+    assert data["team_result"] == bad_result.get_result_relay()
+
+
+def test_team_result_for_individual_result(prepare_race):
+    get_group().set_type(RaceType.INDIVIDUAL_RACE)
+    person = create_person("Solo", "Org", 5)
+    result = create_result(person, 0, 30500)
+    recalculate_results(recheck_results=False)
+
+    data = result.to_dict()
+
+    assert data["team_result_msec"] == data["result_msec"]
+    assert data["team_result"] == data["result"]
